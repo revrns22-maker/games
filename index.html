@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Games</title>
+<style>
+/* VOICE playful, simple · IDEA the site's Games window with its two games, playable
+   PICTURE the game area itself · COLOUR the site's blue sky theme · TYPE Handjet + Press Start 2P · LAYOUT one window centred */
+/* Two families so the browser really uses both: English letters in Press Start 2P, everything else (Arabic, numbers, spaces) in Handjet */
+@font-face { font-family: "SiteAr"; src: url("Handjet.ttf") format("truetype"); font-weight: 100 900; }
+@font-face { font-family: "SiteEn"; src: url("PressStart2P.ttf") format("truetype"); size-adjust: 62%; unicode-range: U+0041-005A, U+0061-007A; }
+:root{color-scheme:light;--ink:#1b2a55;--paper:#f7f9ff;--sky:#5ec4ff;--lime:#a3e65a;--butter:#ffe27a;--blue:#6fa8ff;--muted:#4f5d85}
+*{box-sizing:border-box;min-width:0;font-variation-settings:"wght" 700}
+body{margin:0;min-height:100vh;display:grid;place-items:center;padding:16px;background:#4e96f0;font:22px/1.5 "SiteEn","SiteAr",Tahoma,sans-serif;color:var(--ink)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.win{width:min(760px,100%);background:var(--paper);border:3px solid var(--ink);box-shadow:6px 6px 0 rgba(27,42,85,.35)}
+.tb{display:flex;align-items:center;gap:8px;height:36px;padding-inline:8px 4px;background:var(--lime);border-bottom:3px solid var(--ink)}
+.tb img{width:22px;height:22px;image-rendering:pixelated}
+.tb h1{flex:1;text-align:right;margin:0;font:16px/1 "SiteEn","SiteAr",sans-serif}
+.wb{width:26px;height:26px;display:grid;place-items:center;font:16px "SiteEn","SiteAr";border:2px solid var(--ink);box-shadow:2px 2px 0 var(--ink);background:var(--butter)}
+.wb.x{background:var(--blue)}
+.hud{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 10px;background:#e7eefb;border-bottom:2px solid var(--ink);font-size:20px;flex-wrap:wrap}
+.btn{font:700 22px "SiteEn","SiteAr",sans-serif;padding:6px 16px;min-height:44px;background:var(--lime);border:3px solid var(--ink);box-shadow:3px 3px 0 var(--ink);cursor:pointer;color:var(--ink)}
+.btn.alt{background:var(--sky)}
+.btn:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink)}
+.btn:focus-visible,.card:focus-visible,.gcard:focus-visible{outline:3px dashed #ff9d4d;outline-offset:3px}
+[hidden]{display:none!important}
+/* menu */
+.menu{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;padding:20px}
+.gcard{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:8px;padding:16px;border:3px solid var(--ink);background:#fff;box-shadow:4px 4px 0 rgba(27,42,85,.3);cursor:pointer;font:inherit;color:inherit;text-align:center}
+.gcard:hover{background:var(--butter)}
+.gcard .pic{display:flex;gap:4px;height:100px;align-items:flex-end;margin-bottom:4px}
+.gcard .pic img{height:84px;image-rendering:pixelated}
+.gcard b{font:24px/1.4 "SiteEn","SiteAr",sans-serif}
+/* five cards fanned out like a hand of cards: Hoojan at the back, Saad in front */
+.gcard b,.ov h2,.tb h1{unicode-bidi:plaintext}
+#score{direction:ltr;unicode-bidi:isolate}
+.fan{position:relative;width:150px;height:100px;margin-bottom:4px}
+.fan img{position:absolute;bottom:0;left:50%;width:64px;height:64px;margin-left:-32px;image-rendering:pixelated;border:3px solid var(--ink);box-shadow:-2px 2px 0 rgba(27,42,85,.25);transform-origin:20% 180%}
+.fan img:nth-child(1){transform:translateX(-28px) rotate(-16deg)}
+.fan img:nth-child(2){transform:translateX(-14px) rotate(-8deg)}
+.fan img:nth-child(3){transform:rotate(0deg)}
+.fan img:nth-child(4){transform:translateX(14px) rotate(8deg)}
+.fan img:nth-child(5){transform:translateX(28px) rotate(16deg)}
+.gcard small{font-size:22px;color:var(--muted)}
+/* runner */
+.stage{position:relative;aspect-ratio:320/150;background:#76baff}
+canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;touch-action:manipulation;cursor:pointer}
+.ov{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;padding:8px 16px;overflow:auto;background:rgba(247,249,255,.92);z-index:2}
+.ov h2{margin:0;font:30px/1.3 "SiteEn","SiteAr",sans-serif}
+.ov p{margin:0;max-width:36ch;line-height:1.35}
+.row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+/* memory match */
+.mm{position:relative;background:#9db8ff;padding:14px;min-height:300px}
+.grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;max-width:560px;margin:0 auto}
+.card{aspect-ratio:1;border:3px solid var(--ink);box-shadow:3px 3px 0 rgba(27,42,85,.35);padding:0;cursor:pointer;background:var(--blue);position:relative;overflow:hidden}
+.card img{width:100%;height:100%;image-rendering:pixelated;display:block;visibility:hidden}
+.card::after{content:"?";position:absolute;inset:0;display:grid;place-items:center;font:28px "SiteEn","SiteAr";color:var(--butter);text-shadow:2px 2px 0 var(--ink)}
+.card.up img,.card.done img{visibility:visible}
+.card.up::after,.card.done::after{content:none}
+.card.done{outline:3px solid var(--lime);outline-offset:-3px}
+.found{min-height:1.6em;text-align:center;margin:10px 0 0;color:var(--ink)}
+.note{margin:10px 0 0;color:#fff;text-align:center;font-size:18px}
+</style>
+</head>
+<body>
+<div>
+<section class="win" aria-label="Games">
+  <header class="tb"><img src="games.png" alt=""><h1 id="title">Games</h1><span class="wb">_</span><span class="wb x">x</span></header>
+
+  <!-- menu -->
+  <div id="menu" class="menu">
+    <button class="gcard" data-go="match">
+      <span class="fan" aria-hidden="true"><img src="hoojan.png" alt=""><img src="zeryab.png" alt=""><img src="leedo.png" alt=""><img src="hossam.png" alt=""><img src="saad.png" alt=""></span>
+      <b>Spot the Character</b><small>كل كرت يخفي شخصية من شخصيات براء، اقلب الكروت واكتشف الأزواج المتطابقة!</small>
+    </button>
+    <button class="gcard" data-go="run">
+      <span class="pic"><img src="runner-icon.png" alt=""></span>
+      <b>Run!</b><small>ساعد براء يتخطى الحواجز، وانتبه لا يصدم بشي!</small>
+    </button>
+  </div>
+
+  <!-- Run -->
+  <div id="run" hidden>
+    <div class="hud"><button class="btn alt back">&rarr; القائمة</button><span id="score">0 / 500</span><span id="best">أعلى نتيجة 0</span></div>
+    <div class="stage">
+      <canvas id="cv" width="320" height="150" aria-label="Run"></canvas>
+      <div class="ov" id="start"><h2>Run!</h2><p>اضغط على الشاشة عشان تقفز وتتخطى العوائق</p><button class="btn" id="go">ابدأ</button></div>
+      <div class="ov" id="win" hidden><h2>فزت!</h2><p id="winText"></p><div class="row"><button class="btn" id="again2">العب مرة ثانية</button><button class="btn alt back">القائمة</button></div></div>
+      <div class="ov" id="over" hidden><h2>انتهت اللعبة</h2><p id="final"></p><div class="row"><button class="btn" id="again">العب مرة ثانية</button><button class="btn alt back">القائمة</button></div></div>
+    </div>
+  </div>
+
+  <!-- Memory Match -->
+  <div id="match" hidden>
+    <div class="hud"><button class="btn alt back">&rarr; القائمة</button><span id="moves">الحركات 0</span><span id="pairs">الأزواج 0/5</span></div>
+    <div class="mm">
+      <div class="grid" id="grid"></div>
+      <p class="found" id="foundLine" aria-live="polite"></p>
+      <div class="ov" id="mmStart"><h2>Spot the Character</h2><p>اقلب بطاقتين كل مرة، وحاول تلقى الشخصيتين المتطابقتين بأقل عدد من الحركات</p><button class="btn" id="mmGo">ابدأ</button></div>
+      <div class="ov" id="mmOver" hidden><h2>كفو!</h2><p id="mmFinal"></p><div class="row"><button class="btn" id="mmAgain">العب مرة ثانية</button><button class="btn alt back">القائمة</button></div></div>
+    </div>
+  </div>
+</section>
+</div>
+
+<script>
+{
+const $ = (id) => document.getElementById(id);
+const store = { get(k){ try { return +localStorage.getItem(k) || 0; } catch (e) { return 0; } }, set(k, v){ try { localStorage.setItem(k, v); } catch (e) {} } };
+
+/* ---------- views ---------- */
+let runState = "idle";
+function show(view) {
+  ["menu", "run", "match"].forEach(v => $(v).hidden = v !== view);
+  $("title").textContent = view === "menu" ? "Games" : view === "run" ? "Games - Run!" : "Games - Spot the Character";
+  if (view !== "run") runState = "idle";
+  if (view === "run") { $("start").hidden = false; $("over").hidden = true; $("win").hidden = true; resetRun(); }
+  if (view === "match") { $("mmStart").hidden = false; $("mmOver").hidden = true; dealCards(); }
+}
+document.querySelectorAll("[data-go]").forEach(b => b.addEventListener("click", () => show(b.dataset.go)));
+document.querySelectorAll(".back").forEach(b => b.addEventListener("click", () => show("menu")));
+
+/* ---------- Run ---------- */
+const cv = $("cv"), g = cv.getContext("2d");
+const W = 320, GROUND = 128, FW = 18, FH = 31;
+const sheet = new Image(); sheet.src = "runner.png";
+const GOAL = 500;   // points needed to reach the finish line
+let t = 0, speed, score, y, vy, obs, nextObs, clouds, flagX;
+let runBest = store.get("run-best"); $("best").textContent = "أعلى نتيجة " + runBest;
+function resetRun() { speed = 2.2; score = 0; y = 0; vy = 0; obs = []; nextObs = 60; flagX = null; clouds = [{x: 40, y: 20}, {x: 170, y: 34}, {x: 270, y: 14}]; $("score").textContent = "0 / " + GOAL; }
+resetRun();
+const R = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), w, h); };
+function drawObstacle(o) {
+  if (o.type === 0) { R(o.x, GROUND - 14, 14, 14, "#1b2a55"); R(o.x + 1, GROUND - 13, 12, 12, "#d99a55"); R(o.x + 1, GROUND - 8, 12, 1, "#a8682f"); R(o.x + 6, GROUND - 13, 1, 12, "#a8682f"); }
+  else if (o.type === 1) { R(o.x + 3, GROUND - 16, 6, 16, "#1b2a55"); R(o.x + 4, GROUND - 15, 4, 14, "#ff9d4d"); R(o.x + 4, GROUND - 10, 4, 2, "#ffffff"); R(o.x, GROUND - 2, 12, 2, "#1b2a55"); }
+  else { drawObstacle({x: o.x, type: 0}); drawObstacle({x: o.x + 14, type: 0}); }
+}
+const oW = o => (o.type === 2 ? 28 : o.type === 1 ? 12 : 14), oH = o => (o.type === 1 ? 16 : 14);
+function frame() {
+  t++;
+  ["#4e96f0", "#60a8fa", "#76baff", "#8ecaff", "#a6daff", "#c0e8ff"].forEach((c, i) => R(0, i * 22, W, 23, c));
+  R(250, 18, 22, 22, "#ffe27a"); R(254, 22, 14, 14, "#fff0b0");
+  clouds.forEach(c => { if (runState === "play") c.x -= speed * 0.2; if (c.x < -40) c.x = W + 10; R(c.x, c.y + 3, 30, 5, "#fff"); R(c.x + 6, c.y, 16, 4, "#fff"); });
+  const off = (t * (speed || 2) * 0.35) % 160;
+  for (let x = -160; x < W + 160; x += 2) { const top = Math.round(104 + 10 * Math.sin(x / 26)); R(x - off, top, 2, GROUND - top, "#7896eb"); }
+  R(0, GROUND, W, 22, "#5acdaf"); R(0, GROUND, W, 2, "#1b2a55");
+  const goff = (t * (speed || 2)) % 16; for (let x = -16; x < W + 16; x += 16) R(x - goff, GROUND + 8, 6, 2, "#46b48c");
+  if (runState === "play") {
+    vy -= 0.26; y = Math.max(0, y + vy); if (y === 0) vy = 0;
+    const pts = Math.floor(score / 5);
+    if (pts >= GOAL - 25 && flagX === null) flagX = W + 10;          // finish line comes into view
+    if (flagX !== null) { flagX -= speed; if (flagX <= 40) { runWin(); } }
+    if (flagX === null && --nextObs <= 0) { obs.push({x: W + 4, type: Math.random() < 0.15 + Math.min(score, 600) / 3000 ? 2 : (Math.random() < 0.5 ? 0 : 1)}); nextObs = 55 + Math.random() * 70 - Math.min(speed * 4, 20); }
+    obs.forEach(o => o.x -= speed); obs = obs.filter(o => o.x > -40);
+    score++; speed = 2.2 + score / 900; $("score").textContent = Math.min(GOAL, Math.floor(score / 5)) + " / " + GOAL;
+  }
+  obs.forEach(drawObstacle);
+  if (flagX !== null) {                                              // chequered finish flag
+    R(flagX, GROUND - 40, 2, 40, "#1b2a55");
+    for (let r = 0; r < 4; r++) for (let c = 0; c < 6; c++) R(flagX + 2 + c * 3, GROUND - 40 + r * 3, 3, 3, (r + c) % 2 ? "#1b2a55" : "#ffffff");
+  }
+  const px = 36, py = GROUND - FH + 1 - Math.round(y);
+  const fi = y > 0 ? 2 : (runState === "play" ? Math.floor(t / 6) % 2 : 1);
+  if (sheet.complete) g.drawImage(sheet, fi * FW, 0, FW, FH, px, py, FW, FH);
+  if (runState === "play") for (const o of obs) if (px + 4 < o.x + oW(o) - 1 && px + FW - 4 > o.x + 1 && py + FH - 2 > GROUND - oH(o) + 2) { runOver(); break; }
+  requestAnimationFrame(frame);
+}
+function runOver() {
+  runState = "over"; const s = Math.floor(score / 5);
+  if (s > runBest) { runBest = s; store.set("run-best", s); }
+  $("best").textContent = "أعلى نتيجة " + runBest;
+  $("final").textContent = "النتيجة " + s + (s >= runBest && s > 0 ? " · رقم قياسي جديد!" : "");
+  $("over").hidden = false; $("again").focus();
+}
+function runWin() {
+  runState = "over";
+  if (GOAL > runBest) { runBest = GOAL; store.set("run-best", GOAL); }
+  $("best").textContent = "أعلى نتيجة " + runBest;
+  $("winText").textContent = "براء وصل خط النهاية بدون ما يصدم!";
+  $("win").hidden = false; $("again2").focus();
+}
+function runStart() { resetRun(); runState = "play"; $("start").hidden = true; $("over").hidden = true; $("win").hidden = true; cv.focus(); }
+const jump = () => { if (runState === "play" && y === 0) vy = 4.6; };
+$("go").addEventListener("click", runStart); $("again").addEventListener("click", runStart); $("again2").addEventListener("click", runStart);
+cv.tabIndex = 0; cv.addEventListener("pointerdown", e => { e.preventDefault(); jump(); });
+document.addEventListener("keydown", e => { if ((e.key === " " || e.key === "ArrowUp") && runState === "play") { e.preventDefault(); jump(); } });
+requestAnimationFrame(frame);
+
+/* ---------- Memory Match ---------- */
+const CHARS = [
+  {k: "saad", n: "سعد"}, {k: "hossam", n: "حسام"}, {k: "leedo", n: "ليدو"}, {k: "zeryab", n: "زرياب"}, {k: "hoojan", n: "حوجن"}
+];
+let open = [], lock = false, moves = 0, found = 0;
+function dealCards() {
+  open = []; lock = false; moves = 0; found = 0;
+  $("moves").textContent = "الحركات 0"; $("pairs").textContent = "الأزواج 0/5"; $("foundLine").textContent = "";
+  const deck = CHARS.concat(CHARS).map(c => c).sort(() => Math.random() - 0.5);
+  $("grid").innerHTML = deck.map((c, i) => `<button class="card" data-k="${c.k}" data-n="${c.n}" aria-label="بطاقة مقلوبة"><img src="${c.k}.png" alt=""></button>`).join("");
+  $("grid").querySelectorAll(".card").forEach(card => card.addEventListener("click", () => flip(card)));
+}
+function flip(card) {
+  if (lock || card.classList.contains("up") || card.classList.contains("done")) return;
+  card.classList.add("up"); card.setAttribute("aria-label", card.dataset.n); open.push(card);
+  if (open.length < 2) return;
+  moves++; $("moves").textContent = "الحركات " + moves;
+  const [a, b] = open;
+  if (a.dataset.k === b.dataset.k) {
+    a.classList.add("done"); b.classList.add("done"); open = []; found++;
+    $("pairs").textContent = "الأزواج " + found + "/5";
+    $("foundLine").textContent = "لقيت " + a.dataset.n + "!";
+    if (found === CHARS.length) setTimeout(mmOver, 500);
+  } else {
+    lock = true;
+    setTimeout(() => { [a, b].forEach(c => { c.classList.remove("up"); c.setAttribute("aria-label", "بطاقة مقلوبة"); }); open = []; lock = false; }, 750);
+  }
+}
+function mmOver() {
+  const best = store.get("match-best");
+  const isBest = !best || moves < best; if (isBest) store.set("match-best", moves);
+  $("mmFinal").textContent = "لقيت كل الشخصيات في " + moves + " حركة" + (isBest ? " · رقم قياسي جديد!" : " · أفضل نتيجة " + best);
+  $("mmOver").hidden = false; $("mmAgain").focus();
+}
+$("mmGo").addEventListener("click", () => { $("mmStart").hidden = true; });
+$("mmAgain").addEventListener("click", () => { dealCards(); $("mmOver").hidden = true; });
+
+show("menu");
+}
+</script>
+</body>
+</html>
